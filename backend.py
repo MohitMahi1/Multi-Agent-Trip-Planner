@@ -1,4 +1,3 @@
-
 import os
 import uuid
 import asyncio
@@ -19,6 +18,7 @@ from langchain_core.messages import (
 )
 
 from langgraph.graph import StateGraph, START, END
+
 # from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
@@ -27,7 +27,6 @@ from mcp_client import (
     aviation_mcp_call,
     openmeteo_weather_search,
 )
-
 
 # =========================================================
 # ENVIRONMENT
@@ -45,21 +44,14 @@ def get_database_url():
 
     if not database_url:
         raise ValueError(
-            "DATABASE_URL is missing. "
-            "Add your PostgreSQL connection URL to .env."
+            "DATABASE_URL is missing. " "Add your PostgreSQL connection URL to .env."
         )
 
     if "sslmode=" not in database_url:
 
-        separator = (
-            "&"
-            if "?" in database_url
-            else "?"
-        )
+        separator = "&" if "?" in database_url else "?"
 
-        database_url = (
-            f"{database_url}{separator}sslmode=require"
-        )
+        database_url = f"{database_url}{separator}sslmode=require"
 
     return database_url
 
@@ -67,9 +59,7 @@ def get_database_url():
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
 if not GROQ_API_KEY:
-    raise ValueError(
-        "GROQ_API_KEY is missing from .env."
-    )
+    raise ValueError("GROQ_API_KEY is missing from .env.")
 
 
 # =========================================================
@@ -88,6 +78,7 @@ llm = ChatGroq(
 # =========================================================
 # LANGGRAPH STATE
 # =========================================================
+
 
 class TravelState(TypedDict):
 
@@ -154,14 +145,8 @@ async def flight_agent(state: TravelState):
         # from AviationStack MCP concurrently.
 
         airports, airlines = await asyncio.gather(
-
-            aviation_mcp_call(
-                "list_airports"
-            ),
-
-            aviation_mcp_call(
-                "list_airlines"
-            ),
+            aviation_mcp_call("list_airports"),
+            aviation_mcp_call("list_airlines"),
         )
 
         prompt = FLIGHT_AGENT_PROMPT.format(
@@ -172,39 +157,24 @@ async def flight_agent(state: TravelState):
 
         response = await llm.ainvoke(
             [
-                SystemMessage(
-                    content=(
-                        "You are an expert travel flight planner."
-                    )
-                ),
-                HumanMessage(
-                    content=prompt
-                ),
+                SystemMessage(content=("You are an expert travel flight planner.")),
+                HumanMessage(content=prompt),
             ]
         )
 
         flight_data = response.content
 
-        llm_calls = (
-            state.get("llm_calls", 0) + 1
-        )
+        llm_calls = state.get("llm_calls", 0) + 1
 
     except Exception as exc:
 
-        flight_data = (
-            "Flight information is currently unavailable: "
-            f"{str(exc)}"
-        )
+        flight_data = "Flight information is currently unavailable: " f"{str(exc)}"
 
         llm_calls = state.get("llm_calls", 0)
 
     return {
         "flight_results": flight_data,
-        "messages": [
-            AIMessage(
-                content="Flight information processed."
-            )
-        ],
+        "messages": [AIMessage(content="Flight information processed.")],
         "llm_calls": llm_calls,
     }
 
@@ -213,37 +183,26 @@ async def flight_agent(state: TravelState):
 # HOTEL AGENT
 # =========================================================
 
+
 async def hotel_agent(state: TravelState):
 
     print("\nINSIDE HOTEL AGENT\n")
 
-    query = (
-        "Recommended hotels and accommodation options for "
-        + state["user_query"]
-    )
+    query = "Recommended hotels and accommodation options for " + state["user_query"]
 
     try:
 
-        hotel_results = await tavily_mcp_search(
-            query
-        )
+        hotel_results = await tavily_mcp_search(query)
 
         hotel_results = str(hotel_results)
 
     except Exception as exc:
 
-        hotel_results = (
-            "Hotel research is currently unavailable: "
-            f"{str(exc)}"
-        )
+        hotel_results = "Hotel research is currently unavailable: " f"{str(exc)}"
 
     return {
         "hotel_results": hotel_results,
-        "messages": [
-            AIMessage(
-                content="Hotel research completed."
-            )
-        ],
+        "messages": [AIMessage(content="Hotel research completed.")],
         "llm_calls": state.get("llm_calls", 0),
     }
 
@@ -251,6 +210,7 @@ async def hotel_agent(state: TravelState):
 # =========================================================
 # DESTINATION EXTRACTION
 # =========================================================
+
 
 async def extract_destination(query: str) -> str:
 
@@ -267,16 +227,13 @@ Travel request:
 
     response = await llm.ainvoke(prompt)
 
-    return (
-        response.content
-        .strip()
-        .strip('"')
-    )
+    return response.content.strip().strip('"')
 
 
 # =========================================================
 # WEATHER AGENT
 # =========================================================
+
 
 async def weather_agent(state: TravelState):
 
@@ -284,9 +241,7 @@ async def weather_agent(state: TravelState):
 
     try:
 
-        city = await extract_destination(
-            state["user_query"]
-        )
+        city = await extract_destination(state["user_query"])
 
         weather_data = await openmeteo_weather_search(
             city=city,
@@ -295,29 +250,20 @@ async def weather_agent(state: TravelState):
 
         weather_results = str(weather_data)
 
-        llm_calls = (
-            state.get("llm_calls", 0) + 1
-        )
+        llm_calls = state.get("llm_calls", 0) + 1
 
     except Exception as exc:
 
         city = "Unknown destination"
 
-        weather_results = (
-            "Weather information is currently unavailable: "
-            f"{str(exc)}"
-        )
+        weather_results = "Weather information is currently unavailable: " f"{str(exc)}"
 
         # Count the extraction call only if it succeeded.
         llm_calls = state.get("llm_calls", 0)
 
     return {
         "weather_results": weather_results,
-        "messages": [
-            AIMessage(
-                content=f"Weather lookup completed for {city}."
-            )
-        ],
+        "messages": [AIMessage(content=f"Weather lookup completed for {city}.")],
         "llm_calls": llm_calls,
     }
 
@@ -325,6 +271,7 @@ async def weather_agent(state: TravelState):
 # =========================================================
 # ITINERARY AGENT
 # =========================================================
+
 
 async def itinerary_agent(state: TravelState):
 
@@ -357,27 +304,22 @@ Instructions:
 
     response = await llm.ainvoke(
         [
-            SystemMessage(
-                content="You are an experienced travel planner."
-            ),
-            HumanMessage(
-                content=prompt
-            ),
+            SystemMessage(content="You are an experienced travel planner."),
+            HumanMessage(content=prompt),
         ]
     )
 
     return {
         "itinerary": response.content,
         "messages": [response],
-        "llm_calls": (
-            state.get("llm_calls", 0) + 1
-        ),
+        "llm_calls": (state.get("llm_calls", 0) + 1),
     }
 
 
 # =========================================================
 # FINAL RESPONSE AGENT
 # =========================================================
+
 
 async def final_agent(state: TravelState):
 
@@ -426,21 +368,16 @@ Important:
         [
             SystemMessage(
                 content=(
-                    "You are a careful and practical "
-                    "AI travel planning assistant."
+                    "You are a careful and practical " "AI travel planning assistant."
                 )
             ),
-            HumanMessage(
-                content=final_prompt
-            ),
+            HumanMessage(content=final_prompt),
         ]
     )
 
     return {
         "messages": [response],
-        "llm_calls": (
-            state.get("llm_calls", 0) + 1
-        ),
+        "llm_calls": (state.get("llm_calls", 0) + 1),
     }
 
 
@@ -450,64 +387,20 @@ Important:
 
 graph = StateGraph(TravelState)
 
-graph.add_node(
-    "flight_agent",
-    flight_agent,
-)
-
-graph.add_node(
-    "hotel_agent",
-    hotel_agent,
-)
-
-graph.add_node(
-    "weather_agent",
-    weather_agent,
-)
-
-graph.add_node(
-    "itinerary_agent",
-    itinerary_agent,
-)
-
-graph.add_node(
-    "final_agent",
-    final_agent,
-)
-
+graph.add_node("flight_agent", flight_agent)
+graph.add_node("hotel_agent", hotel_agent)
+graph.add_node("weather_agent", weather_agent)
+graph.add_node("itinerary_agent", itinerary_agent)
+graph.add_node("final_agent", final_agent)
 
 # Sequential workflow
 
-graph.add_edge(
-    START,
-    "flight_agent",
-)
-
-graph.add_edge(
-    "flight_agent",
-    "hotel_agent",
-)
-
-graph.add_edge(
-    "hotel_agent",
-    "weather_agent",
-)
-
-graph.add_edge(
-    "weather_agent",
-    "itinerary_agent",
-)
-
-graph.add_edge(
-    "itinerary_agent",
-    "final_agent",
-)
-
-graph.add_edge(
-    "final_agent",
-    END,
-)
-
+graph.add_edge(START, "flight_agent")
+graph.add_edge("flight_agent", "hotel_agent")
+graph.add_edge("hotel_agent", "weather_agent")
+graph.add_edge("weather_agent", "itinerary_agent")
+graph.add_edge("itinerary_agent", "final_agent")
+graph.add_edge("final_agent", END)
 
 
 # =========================================================
@@ -542,9 +435,7 @@ async def initialize_backend():
     await checkpointer.setup()
 
     # Compile the graph with the async checkpointer.
-    travel_graph = graph.compile(
-        checkpointer=checkpointer
-    )
+    travel_graph = graph.compile(checkpointer=checkpointer)
 
     print("LangGraph backend initialized successfully.")
 
@@ -565,7 +456,6 @@ async def close_backend():
     print("LangGraph backend connection closed.")
 
 
-
 async def run_travel_agent(
     user_input: str,
     thread_id: str | None = None,
@@ -573,24 +463,17 @@ async def run_travel_agent(
 
     if travel_graph is None:
         raise RuntimeError(
-            "Backend is not initialized. "
-            "Initialize it during FastAPI startup."
+            "Backend is not initialized. " "Initialize it during FastAPI startup."
         )
 
     if not thread_id:
         thread_id = f"user_{uuid.uuid4().hex}"
 
-    config = {
-        "configurable": {
-            "thread_id": thread_id
-        }
-    }
+    config = {"configurable": {"thread_id": thread_id}}
 
     result = await travel_graph.ainvoke(
         {
-            "messages": [
-                HumanMessage(content=user_input)
-            ],
+            "messages": [HumanMessage(content=user_input)],
             "user_query": user_input,
             "flight_results": "",
             "hotel_results": "",
