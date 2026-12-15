@@ -3,7 +3,8 @@ from tools.flight_tool import search_flights
 from backend import run_travel_agent
 
 import asyncio
-from mcp_client_test import get_all_tools, tavily_mcp_search
+# from mcp_client_test import get_all_tools, tavily_mcp_search
+from mcp_client import get_all_tools
 # res = tavily_search("Best hotels in India")
 
 # print(res)
@@ -22,5 +23,6 @@ from mcp_client_test import get_all_tools, tavily_mcp_search
 # print(response["answer"])
 
 if __name__ == "__main__":
-    query = "latest AI news"
-    asyncio.run(tavily_mcp_search(query=query))
+    # query = "latest AI news"
+    # asyncio.run(tavily_mcp_search(query=query))
+    asyncio.run(get_all_tools())
