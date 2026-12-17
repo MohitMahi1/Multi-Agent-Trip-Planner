@@ -1,0 +1,76 @@
+/* ==========================================================================
+   About page
+   ========================================================================== */
+
+.about-inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  max-width: 50rem;
+}
+
+.about-intro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  max-width: 40rem;
+}
+
+.about-intro h1 {
+  font-size: clamp(2rem, 4.5vw, 3rem);
+}
+
+.about-intro p {
+  font-size: var(--text-lg);
+  line-height: 1.65;
+}
+
+.about-section h2 {
+  font-size: var(--text-2xl);
+  margin-bottom: var(--space-5);
+}
+
+.about-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.about-step {
+  display: flex;
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.about-step-number {
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: 1.2;
+  color: var(--color-accent);
+}
+
+.about-step h3 {
+  font-size: var(--text-lg);
+  margin-bottom: var(--space-1);
+}
+
+.about-step p {
+  color: var(--color-ink-soft);
+  max-width: 36rem;
+}
+
+.about-actions {
+  display: flex;
+}
+
+@media (max-width: 640px) {
+  .about-inner {
+    gap: var(--space-6);
+  }
+
+  .about-intro p {
+    font-size: var(--text-base);
+  }
+}
